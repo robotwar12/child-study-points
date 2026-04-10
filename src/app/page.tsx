@@ -1,65 +1,202 @@
-import Image from "next/image";
+"use client";
+
+import { useMemo, useState } from "react";
+
+import { AddChildSheet } from "@/components/add-child-sheet";
+import { ChildSelector } from "@/components/child-selector";
+import { PageHeader } from "@/components/page-header";
+import { PointForm } from "@/components/point-form";
+import { PointHistoryList } from "@/components/point-history-list";
+import { PointsHeroCard } from "@/components/points-hero-card";
+import {
+  defaultPointFormValues,
+  defaultSelectedChildId,
+  initialChildren,
+  initialPointHistories,
+} from "@/lib/mock-data";
+import {
+  getChildPointHistories,
+  getTotalPoints,
+  normalizePointAmount,
+} from "@/lib/point-utils";
+import type { PointFormMode, PointFormValues } from "@/types/point";
 
 export default function Home() {
+  const [children, setChildren] = useState(initialChildren);
+  const [selectedChildId, setSelectedChildId] = useState(defaultSelectedChildId);
+  const [pointHistories, setPointHistories] = useState(initialPointHistories);
+  const [isAddChildSheetOpen, setIsAddChildSheetOpen] = useState(false);
+  const [newChildName, setNewChildName] = useState("");
+  const [formMode, setFormMode] = useState<PointFormMode>("earn");
+  const [editingHistoryId, setEditingHistoryId] = useState<string | null>(null);
+  const [formValues, setFormValues] = useState<PointFormValues>(
+    defaultPointFormValues,
+  );
+
+  const selectedChild =
+    children.find((child) => child.id === selectedChildId) ?? children[0];
+  const selectedHistories = useMemo(
+    () => getChildPointHistories(pointHistories, selectedChild?.id ?? ""),
+    [pointHistories, selectedChild?.id],
+  );
+  const totalPoints = getTotalPoints(selectedHistories);
+
+  function resetForm() {
+    setFormMode("earn");
+    setEditingHistoryId(null);
+    setFormValues(defaultPointFormValues);
+  }
+
+  function handleChangeFormValue(
+    key: keyof PointFormValues,
+    value: string,
+  ) {
+    setFormValues((current) => ({
+      ...current,
+      [key]: value,
+    }));
+  }
+
+  function handleSubmit() {
+    const trimmedDescription = formValues.description.trim();
+    const parsedAmount = Number(formValues.amount);
+
+    if (!selectedChild?.id || !trimmedDescription || !parsedAmount) {
+      return;
+    }
+
+    const nextAmount = normalizePointAmount(parsedAmount, formMode);
+    const nextDate = new Date(`${formValues.date}T12:00:00+09:00`).toISOString();
+
+    if (editingHistoryId) {
+      setPointHistories((current) =>
+        current.map((history) =>
+          history.id === editingHistoryId
+            ? {
+                ...history,
+                date: nextDate,
+                amount: nextAmount,
+                description: trimmedDescription,
+              }
+            : history,
+        ),
+      );
+      resetForm();
+      return;
+    }
+
+    setPointHistories((current) => [
+      {
+        id: `history-${Date.now()}`,
+        childId: selectedChild.id,
+        date: nextDate,
+        amount: nextAmount,
+        description: trimmedDescription,
+      },
+      ...current,
+    ]);
+    resetForm();
+  }
+
+  function handleEdit(historyId: string) {
+    const targetHistory = pointHistories.find((history) => history.id === historyId);
+
+    if (!targetHistory) {
+      return;
+    }
+
+    setEditingHistoryId(historyId);
+    setFormMode(targetHistory.amount >= 0 ? "earn" : "spend");
+    setFormValues({
+      date: targetHistory.date.slice(0, 10),
+      description: targetHistory.description,
+      amount: String(Math.abs(targetHistory.amount)),
+    });
+  }
+
+  function handleDelete(historyId: string) {
+    setPointHistories((current) =>
+      current.filter((history) => history.id !== historyId),
+    );
+
+    if (editingHistoryId === historyId) {
+      resetForm();
+    }
+  }
+
+  function handleOpenAddChildSheet() {
+    setNewChildName("");
+    setIsAddChildSheetOpen(true);
+  }
+
+  function handleCloseAddChildSheet() {
+    setIsAddChildSheetOpen(false);
+    setNewChildName("");
+  }
+
+  function handleAddChild() {
+    const trimmedName = newChildName.trim();
+
+    if (!trimmedName) {
+      return;
+    }
+
+    const nextChild = {
+      id: `child-${Date.now()}`,
+      name: trimmedName,
+    };
+
+    setChildren((current) => [...current, nextChild]);
+    setSelectedChildId(nextChild.id);
+    resetForm();
+    handleCloseAddChildSheet();
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="min-h-screen bg-surface text-foreground">
+      <PageHeader title="부모 관리" />
+
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-8 px-4 pb-10 pt-20">
+        <ChildSelector
+          childList={children}
+          pointHistories={pointHistories}
+          selectedChildId={selectedChildId}
+          onSelectChild={(childId) => {
+            setSelectedChildId(childId);
+            resetForm();
+          }}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+
+        <PointsHeroCard
+          child={selectedChild}
+          totalPoints={totalPoints}
+          onAddChild={handleOpenAddChildSheet}
+        />
+
+        <PointForm
+          formMode={formMode}
+          editingHistoryId={editingHistoryId}
+          formValues={formValues}
+          onChangeMode={setFormMode}
+          onChangeFormValue={handleChangeFormValue}
+          onSubmit={handleSubmit}
+          onCancelEdit={resetForm}
+        />
+
+        <PointHistoryList
+          histories={selectedHistories}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+        />
       </main>
+
+      <AddChildSheet
+        isOpen={isAddChildSheetOpen}
+        childName={newChildName}
+        onChangeChildName={setNewChildName}
+        onClose={handleCloseAddChildSheet}
+        onSubmit={handleAddChild}
+      />
     </div>
   );
 }
