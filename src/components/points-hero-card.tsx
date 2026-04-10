@@ -35,7 +35,9 @@ export function PointsHeroCard({
             className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white shadow-[0_10px_24px_-8px_rgba(138,76,0,0.45)] transition-transform active:scale-95"
             aria-label="자녀 추가"
           >
-            <span className="text-2xl leading-none">+</span>
+            <span className="inline-flex h-full w-full items-center justify-center text-xl leading-none">
+              +
+            </span>
           </button>
         </div>
 

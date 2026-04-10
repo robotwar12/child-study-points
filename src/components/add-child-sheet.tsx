@@ -64,18 +64,6 @@ export function AddChildSheet({
               </div>
             </div>
 
-            <div className="flex justify-center gap-4 py-2">
-              <div className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-white bg-secondary-container shadow-lg shadow-secondary-container/20">
-                <span className="text-3xl text-on-secondary-container">☺</span>
-              </div>
-              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-surface-container-high opacity-40">
-                <span className="text-3xl text-on-surface-variant">+</span>
-              </div>
-              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-surface-container-high opacity-40">
-                <span className="text-3xl text-on-surface-variant">+</span>
-              </div>
-            </div>
-
             <div className="flex gap-3">
               <button
                 type="button"

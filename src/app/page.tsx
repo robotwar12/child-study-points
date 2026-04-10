@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { AddChildSheet } from "@/components/add-child-sheet";
 import { ChildSelector } from "@/components/child-selector";
@@ -22,6 +22,7 @@ import {
 import type { PointFormMode, PointFormValues } from "@/types/point";
 
 export default function Home() {
+  const formSectionRef = useRef<HTMLDivElement | null>(null);
   const [children, setChildren] = useState(initialChildren);
   const [selectedChildId, setSelectedChildId] = useState(defaultSelectedChildId);
   const [pointHistories, setPointHistories] = useState(initialPointHistories);
@@ -40,6 +41,8 @@ export default function Home() {
     [pointHistories, selectedChild?.id],
   );
   const totalPoints = getTotalPoints(selectedHistories);
+  const editingHistory =
+    pointHistories.find((history) => history.id === editingHistoryId) ?? null;
 
   function resetForm() {
     setFormMode("earn");
@@ -112,6 +115,13 @@ export default function Home() {
       description: targetHistory.description,
       amount: String(Math.abs(targetHistory.amount)),
     });
+
+    requestAnimationFrame(() => {
+      formSectionRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    });
   }
 
   function handleDelete(historyId: string) {
@@ -173,18 +183,22 @@ export default function Home() {
           onAddChild={handleOpenAddChildSheet}
         />
 
-        <PointForm
-          formMode={formMode}
-          editingHistoryId={editingHistoryId}
-          formValues={formValues}
-          onChangeMode={setFormMode}
-          onChangeFormValue={handleChangeFormValue}
-          onSubmit={handleSubmit}
-          onCancelEdit={resetForm}
-        />
+        <div ref={formSectionRef}>
+          <PointForm
+            formMode={formMode}
+            editingHistoryId={editingHistoryId}
+            editingDescription={editingHistory?.description}
+            formValues={formValues}
+            onChangeMode={setFormMode}
+            onChangeFormValue={handleChangeFormValue}
+            onSubmit={handleSubmit}
+            onCancelEdit={resetForm}
+          />
+        </div>
 
         <PointHistoryList
           histories={selectedHistories}
+          editingHistoryId={editingHistoryId}
           onEdit={handleEdit}
           onDelete={handleDelete}
         />

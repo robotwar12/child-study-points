@@ -3,12 +3,14 @@ import type { PointHistory } from "@/types/point";
 
 interface PointHistoryListProps {
   histories: PointHistory[];
+  editingHistoryId: string | null;
   onEdit: (historyId: string) => void;
   onDelete: (historyId: string) => void;
 }
 
 export function PointHistoryList({
   histories,
+  editingHistoryId,
   onEdit,
   onDelete,
 }: PointHistoryListProps) {
@@ -28,22 +30,18 @@ export function PointHistoryList({
 
         {histories.map((history) => {
           const isPositive = history.amount > 0;
+          const isEditing = history.id === editingHistoryId;
 
           return (
             <div
               key={history.id}
-              className="editorial-shadow flex items-center justify-between rounded-2xl bg-surface-container-lowest p-5"
+              className={`editorial-shadow flex items-center justify-between rounded-2xl p-5 transition-all ${
+                isEditing
+                  ? "bg-primary-container/10 ring-2 ring-primary-container/25"
+                  : "bg-surface-container-lowest"
+              }`}
             >
-              <div className="flex items-center gap-4">
-                <div
-                  className={`flex h-12 w-12 items-center justify-center rounded-full ${
-                    isPositive
-                      ? "bg-secondary-container/20 text-secondary"
-                      : "bg-tertiary-container/20 text-tertiary"
-                  }`}
-                >
-                  <span className="text-lg">{isPositive ? "+" : "−"}</span>
-                </div>
+              <div className="min-w-0 flex-1">
                 <div>
                   <p className="text-lg font-bold text-foreground">
                     {history.description}
@@ -54,7 +52,7 @@ export function PointHistoryList({
                 </div>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="ml-4 flex items-center gap-3">
                 <span
                   className={`text-lg font-black ${
                     isPositive ? "text-secondary" : "text-tertiary"
